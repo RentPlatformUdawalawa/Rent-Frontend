@@ -1117,35 +1117,7 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3 mb-6">
-                      <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Hourly</p>
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">Rs.{bike.pricePerHour}</p>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Daily</p>
-                        <p className="text-sm font-black text-slate-900 dark:text-white">Rs.{bike.pricePerDay}</p>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Weekly</p>
-                        <p className="text-sm font-black text-slate-900 dark:text-white">Rs.{bike.pricePerWeek}</p>
-                      </div>
-                    </div>
                   </div>
-                </div>
-
-                <div className="p-6 pt-0">
-                  <button
-                    onClick={() => openBookingModal(bike)}
-                    className="w-full py-3.5 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2 min-h-[48px] bg-emerald-600 hover:bg-emerald-500 text-white"
-                  >
-                    <Calendar size={18} />
-                    {bike.vehicleCategory === "threewheeler"
-                      ? "Book This 3-Wheeler"
-                      : bike.vehicleCategory === "scooter"
-                      ? "Book This Scooter"
-                      : "Book This Bike"}
-                  </button>
                 </div>
               </div>
             ))}
@@ -1437,7 +1409,7 @@ export default function HomePage() {
       {/* ==================== PACKAGE WHATSAPP BOOKING MODAL ==================== */}
       {packageModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-8">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-8">
             <div className="px-7 py-5 flex justify-between items-center text-white bg-slate-900 dark:bg-slate-800">
               <div>
                 <span className="font-medium text-xs text-white/70">
@@ -1483,25 +1455,77 @@ export default function HomePage() {
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
                   Select Vehicle
                 </label>
-                <select
-                  required
-                  value={pkgBookingForm.vehicleNumber}
-                  onChange={(e) =>
-                    setPkgBookingForm({ ...pkgBookingForm, vehicleNumber: e.target.value })
-                  }
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 text-sm font-semibold"
-                >
-                  <option value="">Choose an available vehicle</option>
-                  {bicycles
-                    .filter((vehicle) => vehicle.isAvailable)
-                    .map((vehicle) => (
-                      <option key={vehicle.bicyclenumber} value={vehicle.bicyclenumber}>
-                        {vehicle.name} — #{vehicle.bicyclenumber}
-                        {getVehicleStatus(vehicle) === "Booked" ? " (Check date availability)" : ""}
-                      </option>
-                    ))}
-                </select>
-                {bicycles.filter((vehicle) => vehicle.isAvailable).length === 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-1">
+                  {bicycles.map((vehicle) => {
+                    const status = getVehicleStatus(vehicle);
+                    const isSelectable = vehicle.isAvailable && status === "Ready for Rental";
+                    const isSelected = pkgBookingForm.vehicleNumber === vehicle.bicyclenumber;
+
+                    return (
+                      <button
+                        key={vehicle._id || vehicle.bicyclenumber}
+                        type="button"
+                        disabled={!isSelectable}
+                        onClick={() =>
+                          setPkgBookingForm({
+                            ...pkgBookingForm,
+                            vehicleNumber: vehicle.bicyclenumber,
+                          })
+                        }
+                        className={`w-full text-left rounded-xl border overflow-hidden transition-all ${
+                          isSelected
+                            ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 ring-2 ring-emerald-500/20"
+                            : isSelectable
+                            ? "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-emerald-400"
+                            : "border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950/60 opacity-60 cursor-not-allowed"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 p-2.5">
+                          <div className="w-20 h-16 rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-800 shrink-0 flex items-center justify-center">
+                            {vehicle.image ? (
+                              <img
+                                src={resolveImageUrl(vehicle.image)}
+                                alt={vehicle.name}
+                                className="w-full h-full object-cover"
+                                onError={(event) => {
+                                  event.currentTarget.onerror = null;
+                                  event.currentTarget.src = fallbackImageForCategory(vehicle.vehicleCategory);
+                                }}
+                              />
+                            ) : vehicle.vehicleCategory === "threewheeler" ? (
+                              <Car size={30} className="text-slate-400" />
+                            ) : vehicle.vehicleCategory === "scooter" ? (
+                              <Zap size={30} className="text-slate-400" />
+                            ) : (
+                              <Bike size={34} className="text-slate-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-black text-slate-900 dark:text-white truncate">
+                              {vehicle.name}
+                            </p>
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                              #{vehicle.bicyclenumber} • {vehicle.type || "Vehicle"}
+                            </p>
+                            <span
+                              className={`inline-flex mt-1.5 px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                status === "Ready for Rental"
+                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                  : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+                              }`}
+                            >
+                              {status}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <CheckCircle2 size={20} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {bicycles.filter((vehicle) => getVehicleStatus(vehicle) === "Ready for Rental").length === 0 && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
                     No vehicles are currently available.
                   </p>

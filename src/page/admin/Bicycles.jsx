@@ -43,7 +43,12 @@ export default function Bicycles() {
 
   const save = async (payload) => {
     try {
-      let currentPayload = { ...payload };
+      const currentPayload = {
+        ...payload,
+        pricePerHour: Number(payload.pricePerHour ?? 0),
+        pricePerDay: Number(payload.pricePerDay ?? 0),
+        pricePerWeek: Number(payload.pricePerWeek ?? 0),
+      };
       
       // If the image is a newly uploaded Base64 file, upload it to server first
       if (currentPayload.image && currentPayload.image.startsWith("data:")) {
@@ -88,7 +93,10 @@ export default function Bicycles() {
         });
       }
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const errorBody = await res.json().catch(() => null);
+        throw new Error(errorBody?.error || `HTTP ${res.status}`);
+      }
       toast.success(edit ? "Updated" : "Added");
       setShow(false);
       setEdit(null);
@@ -293,21 +301,6 @@ export default function Bicycles() {
                   </span>
                 </div>
                 <p className="text-xs font-mono text-slate-400 dark:text-slate-500 mb-3">ID: #{b.bicyclenumber}</p>
-                
-                <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800 p-2 rounded-lg text-center border border-slate-100 dark:border-slate-700 mb-4">
-                  <div>
-                    <span className="block text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase">Hour</span>
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">LKR {b.pricePerHour}</span>
-                  </div>
-                  <div>
-                    <span className="block text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase">Day</span>
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">LKR {b.pricePerDay}</span>
-                  </div>
-                  <div>
-                    <span className="block text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase">Week</span>
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">LKR {b.pricePerWeek}</span>
-                  </div>
-                </div>
               </div>
 
               <div className="flex space-x-2 border-t border-slate-100 dark:border-slate-800 pt-3">
