@@ -160,6 +160,7 @@ export default function HomePage() {
     date: "",
     timeSlot: "",
     tierIndex: 0,
+    vehicleNumber: "",
     paymentMethod: "cash",
     notes: "",
   });
@@ -432,6 +433,7 @@ export default function HomePage() {
       date: today,
       timeSlot: pkg.timeSlots[0],
       tierIndex: selectedTierByPkg[pkg.id] || 0,
+      vehicleNumber: "",
       paymentMethod: "cash",
       notes: "",
     });
@@ -475,6 +477,11 @@ export default function HomePage() {
       return;
     }
 
+    if (!pkgBookingForm.vehicleNumber) {
+      toast.error("Please select a vehicle for your package.");
+      return;
+    }
+
     const chosenTier =
       packageModal.pricingOptions[pkgBookingForm.tierIndex] || packageModal.pricingOptions[0];
     const { startTime, endTime } = buildPackageTimes(
@@ -494,6 +501,7 @@ export default function HomePage() {
         body: JSON.stringify({
           bookingKind: "package",
           packageId: packageModal.id,
+          bicyclenumber: pkgBookingForm.vehicleNumber,
           peopleCount: chosenTier.people,
           timeSlot: pkgBookingForm.timeSlot,
           notes: pkgBookingForm.notes,
@@ -509,8 +517,11 @@ export default function HomePage() {
         toast.success("🎉 Tour Package Confirmed & Saved!");
         setBookingSuccessData({
           orderId: result._id || `DAM-${Math.floor(100000 + Math.random() * 900000)}`,
-          bikeName: `${packageModal.badge} — ${packageModal.title} (${chosenTier.label})`,
-          bicyclenumber: result.bicyclenumber || packageModal.id.toUpperCase(),
+          bikeName: `${packageModal.badge} — ${packageModal.title} (${chosenTier.label}) · ${
+            bicycles.find((vehicle) => vehicle.bicyclenumber === pkgBookingForm.vehicleNumber)?.name ||
+            pkgBookingForm.vehicleNumber
+          }`,
+          bicyclenumber: result.bicyclenumber || pkgBookingForm.vehicleNumber,
           startTime,
           endTime,
           rentalType: packageModal.id,
@@ -520,6 +531,10 @@ export default function HomePage() {
           userName: pkgBookingForm.guestName,
           phone: pkgBookingForm.phone,
         });
+        setBookedVehicleNumbers((current) =>
+          new Set([...current, result.bicyclenumber || pkgBookingForm.vehicleNumber])
+        );
+        fetchBicycles();
         setPackageModal(null);
       } else {
         toast.error(result.error || "Package booking failed.");
@@ -533,6 +548,11 @@ export default function HomePage() {
 
   const handlePackageWhatsAppOnly = () => {
     if (!packageModal) return;
+    if (!pkgBookingForm.vehicleNumber) {
+      toast.error("Please select a vehicle for your package.");
+      return;
+    }
+
     const chosenTier =
       packageModal.pricingOptions[pkgBookingForm.tierIndex] || packageModal.pricingOptions[0];
     const message = [
@@ -540,6 +560,7 @@ export default function HomePage() {
       `I would like to book this package:`,
       `• Package: ${packageModal.badge} - ${packageModal.title}`,
       `• Option: ${chosenTier.label} (LKR ${chosenTier.price.toLocaleString()})`,
+      `• Vehicle: ${bicycles.find((vehicle) => vehicle.bicyclenumber === pkgBookingForm.vehicleNumber)?.name || pkgBookingForm.vehicleNumber}`,
       `• Date: ${pkgBookingForm.date || "Flexible"}`,
       `• Time: ${pkgBookingForm.timeSlot}`,
       `• Payment: ${pkgBookingForm.paymentMethod === "card" ? "Card (VISA/Mastercard)" : "Cash"}`,
@@ -652,52 +673,43 @@ export default function HomePage() {
       <Navbar />
 
       {/* ==================== HERO SECTION ==================== */}
-      <section id="hero" className="relative min-h-[92vh] flex items-center overflow-hidden py-16 lg:py-24 px-4">
-        {/* Background Scenery & Ambient Glows */}
+      <section id="hero" className="relative min-h-[82vh] flex items-center overflow-hidden py-16 lg:py-20 px-4">
+        {/* Background scenery */}
         <div className="absolute inset-0 z-0">
           <img
             src="/images/hero_bg.png"
             alt="Udawalawe Elephant & Lake Landscape"
-            className="w-full h-full object-cover scale-105 filter brightness-90 dark:brightness-55 contrast-105"
+            className="w-full h-full object-cover filter brightness-75 dark:brightness-50"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/50"></div>
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-50 dark:to-slate-950"></div>
-
-          <div className="absolute top-20 left-1/4 w-72 h-72 md:w-96 md:h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none animate-blob" />
-          <div className="absolute bottom-24 right-1/4 w-72 h-72 md:w-96 md:h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none animate-blob animation-delay-2000" />
+          <div className="absolute inset-0 bg-slate-950/55"></div>
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Content */}
           <div className="lg:col-span-7 text-left animate-slide-up">
             {/* Brand + Location Pill */}
-            <div className="inline-flex items-center gap-3 mb-6 px-4 py-2 bg-emerald-500/20 border border-emerald-400/40 backdrop-blur-md rounded-full shadow-lg shadow-emerald-500/10 animate-float">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-              </span>
-              <MapPin size={15} className="text-emerald-400 shrink-0" />
-              <span className="text-emerald-200 font-extrabold text-[11px] uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2.5 mb-6 px-4 py-2 bg-white/10 border border-white/20 backdrop-blur-sm rounded-full">
+              <MapPin size={15} className="text-emerald-300 shrink-0" />
+              <span className="text-white/90 font-semibold text-xs">
                 Near Luxury Cafe Restaurant, Udawalawe
               </span>
             </div>
 
-            <p className="text-amber-300 font-black uppercase tracking-[0.25em] text-xs sm:text-sm mb-3">
+            <p className="text-white/70 font-semibold uppercase tracking-[0.18em] text-xs sm:text-sm mb-3">
               DAM TOURS • Bicycle & Vehicle Rentals
             </p>
 
-            <h1 className="text-5xl sm:text-6xl xl:text-7xl font-black text-white mb-5 tracking-tight leading-[1.06]">
+            <h1 className="text-5xl sm:text-6xl xl:text-7xl font-bold text-white mb-5 tracking-tight leading-[1.06]">
               Explore Udawalawe <br />
-              <span className="text-shimmer">Your Way!</span>
+              <span className="text-emerald-300">Your Way</span>
             </h1>
 
             <p className="text-lg sm:text-xl text-slate-200 mb-8 max-w-2xl leading-relaxed">
-              <span className="font-bold text-emerald-300">Discover the Beauty of Udawalawe on Two Wheels.</span>{" "}
+              <span className="font-semibold text-white">Discover Udawalawe on two wheels.</span>{" "}
               From our LKR 600 Dam Ride to guided Half-Day & Full-Day Village Experiences — ride freely along reservoir bunds, boat safaris & wildlife trails.
             </p>
 
-            {/* Flyer 5 Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-9 max-w-2xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 mb-9 max-w-2xl">
               {[
                 { icon: Bike, text: "Rent a Bicycle & Explore Freely" },
                 { icon: Car, text: "Vehicle Rentals for Your Journey" },
@@ -706,12 +718,12 @@ export default function HomePage() {
               ].map((item, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-3 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 transition-all"
+                  className="flex items-center gap-3"
                 >
-                  <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 shrink-0">
+                  <div className="text-emerald-300 shrink-0">
                     <item.icon size={17} />
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-white">{item.text}</span>
+                  <span className="text-sm text-white/90">{item.text}</span>
                 </div>
               ))}
             </div>
@@ -720,7 +732,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-4">
               <a
                 href="#packages"
-                className="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 px-8 py-4 rounded-2xl font-black text-base transition-all transform hover:-translate-y-1 shadow-xl glow-emerald flex items-center justify-center gap-2.5 group active:scale-95"
+                className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-white px-7 py-3.5 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2.5 group"
               >
                 <Compass size={20} />
                 Explore Tour Packages
@@ -729,9 +741,9 @@ export default function HomePage() {
 
               <a
                 href="#fleet"
-                className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 px-7 py-4 rounded-2xl font-black text-base transition-all transform hover:-translate-y-1 shadow-xl glow-amber flex items-center justify-center gap-2 active:scale-95"
+                className="w-full sm:w-auto bg-white/10 hover:bg-white/15 text-white px-7 py-3.5 rounded-xl font-semibold text-sm transition-colors border border-white/25 flex items-center justify-center gap-2"
               >
-                <Zap size={18} className="fill-current" />
+                <Zap size={18} />
                 Rent a Vehicle
               </a>
 
@@ -739,7 +751,7 @@ export default function HomePage() {
                 href="https://wa.me/94769131967?text=Hi%20DAM%20TOURS!%20I%20would%20like%20to%20inquire%20about%20bicycle%20rentals%20or%20tour%20packages%20in%20Udawalawe."
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto bg-slate-900/90 hover:bg-slate-800 text-white px-7 py-4 rounded-2xl font-bold text-sm transition-all border border-slate-700 hover:border-emerald-400/50 flex items-center justify-center gap-2.5 backdrop-blur-md"
+                className="w-full sm:w-auto text-white/80 hover:text-white px-4 py-3.5 font-medium text-sm transition-colors flex items-center justify-center gap-2.5"
               >
                 <MessageSquare size={18} className="text-emerald-400" />
                 076 913 1967
@@ -747,53 +759,28 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Polaroid / Experience Collage (Inspired by DAM TOURS Poster) */}
+          {/* Featured tour image */}
           <div className="lg:col-span-5 hidden lg:block relative">
-            <div className="relative h-[490px] w-full">
-              {/* Main Floating Card */}
-              <div className="absolute top-0 right-2 w-80 bg-white dark:bg-slate-900 p-3 rounded-3xl shadow-2xl border border-white/20 animate-float-slow z-10">
+            <div className="relative h-[420px] w-full">
+              <div className="absolute top-4 right-2 w-80 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-lg z-10">
                 <img
                   src="/images/safari_vibe_AI.png"
                   alt="Udawalawe Dam Ride Cycling"
-                  className="w-full h-56 object-cover rounded-2xl"
+                  className="w-full h-56 object-cover rounded-xl"
                 />
-                <div className="pt-3 px-1 flex items-center justify-between">
+                <div className="pt-3 px-1.5 flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Most Popular Ride
                     </p>
-                    <p className="text-sm font-black text-slate-900 dark:text-white">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
                       Dam Ride — 4 Hours
                     </p>
                   </div>
-                  <span className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs shadow-md">
+                  <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-xs">
                     LKR 600
                   </span>
                 </div>
-              </div>
-
-              {/* Polaroid 1 */}
-              <div className="absolute bottom-6 left-0 w-56 bg-white p-2.5 pb-4 rounded-2xl shadow-2xl polaroid-tilt-left z-20">
-                <img
-                  src="/images/fleet_vibe.png"
-                  alt="Udawalawe Village Experience"
-                  className="w-full h-36 object-cover rounded-xl"
-                />
-                <p className="text-center text-xs font-black text-slate-800 mt-2">
-                  Lakeside & Village Trails
-                </p>
-              </div>
-
-              {/* Polaroid 2 */}
-              <div className="absolute bottom-0 right-4 w-52 bg-white p-2.5 pb-4 rounded-2xl shadow-2xl polaroid-tilt-right z-30">
-                <img
-                  src="/images/safari_vibe.jpg"
-                  alt="Udawalawe Wildlife Experience"
-                  className="w-full h-32 object-cover rounded-xl"
-                />
-                <p className="text-center text-xs font-black text-slate-800 mt-2">
-                  Travel More... Live More...
-                </p>
               </div>
             </div>
           </div>
@@ -803,15 +790,15 @@ export default function HomePage() {
       {/* ==================== SIGNATURE TOUR PACKAGES (FROM DAM TOURS FLYER) ==================== */}
       <section
         id="packages"
-        className="reveal-on-scroll py-24 px-4 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800/80 relative overflow-hidden"
+        className="reveal-on-scroll py-20 px-4 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800"
       >
         <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest mb-4">
-              <Sparkles size={14} /> DAM TOURS Signature Packages
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-sm mb-3 block">
+              DAM TOURS Packages
             </span>
-            <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight uppercase">
-              Choose Your <span className="text-emerald-500">Adventure</span>
+            <h2 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Choose your experience
             </h2>
             <p className="text-slate-600 dark:text-slate-400 text-base sm:text-lg mt-3">
               Whether you want a peaceful 4-hour bicycle ride along the reservoir bund or an all-inclusive guided village & wildlife tour.
@@ -819,7 +806,7 @@ export default function HomePage() {
           </div>
 
           {/* 3 Packages Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             {TOUR_PACKAGES.map((pkg) => {
               const selectedIdx = selectedTierByPkg[pkg.id] || 0;
               const activeTier = pkg.pricingOptions[selectedIdx] || pkg.pricingOptions[0];
@@ -827,15 +814,17 @@ export default function HomePage() {
               return (
                 <div
                   key={pkg.id}
-                  className={`relative rounded-3xl overflow-hidden border flex flex-col justify-between card-modern-hover bg-slate-50 dark:bg-slate-950 ${
-                    pkg.popular
-                      ? "border-emerald-500 shadow-xl shadow-emerald-500/10 ring-2 ring-emerald-500/20"
-                      : "border-slate-200 dark:border-slate-800 shadow-sm"
+                  className={`relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col justify-between bg-white dark:bg-slate-950 ${
+                    pkg.accent === "amber"
+                      ? "ring-1 ring-amber-400/30"
+                      : pkg.accent === "teal"
+                      ? "ring-1 ring-teal-400/30"
+                      : "ring-1 ring-emerald-400/30"
                   }`}
                 >
                   {pkg.popular && (
-                    <div className="absolute top-4 left-4 z-20 px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wider shadow-lg animate-pulse-glow">
-                      ★ Best Value Full Day
+                    <div className="absolute top-4 left-4 z-20 px-3 py-1 rounded-full bg-white/90 text-slate-900 font-semibold text-xs">
+                      Popular
                     </div>
                   )}
 
@@ -849,22 +838,22 @@ export default function HomePage() {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
                       <div className="absolute bottom-4 left-5 right-5">
-                        <span className="inline-block px-3 py-1 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] uppercase tracking-widest mb-1.5">
+                        <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-white font-medium text-xs mb-1.5">
                           {pkg.badge}
                         </span>
                         <h3 className="text-2xl font-black text-white leading-tight">
                           {pkg.title}
                         </h3>
-                        <p className="text-amber-300 text-xs font-bold mt-0.5">{pkg.subtitle}</p>
+                        <p className="text-white/75 text-sm mt-0.5">{pkg.subtitle}</p>
                       </div>
                     </div>
 
                     {/* Package Body */}
                     <div className="p-6 space-y-5">
                       {/* Time Badge */}
-                      <div className="flex items-center gap-2.5 bg-amber-400/15 dark:bg-amber-400/10 border border-amber-400/30 rounded-2xl px-4 py-3 text-slate-900 dark:text-amber-200">
-                        <Clock size={18} className="text-amber-500 shrink-0" />
-                        <div className="text-xs font-bold leading-snug">
+                      <div className="flex items-center gap-2.5 bg-slate-100 dark:bg-slate-900 rounded-xl px-4 py-3 text-slate-700 dark:text-slate-200">
+                        <Clock size={18} className="text-slate-500 shrink-0" />
+                        <div className="text-sm font-medium leading-snug">
                           {pkg.id === "dam-ride" ? (
                             <>
                               <span className="block font-black">4 Hours</span>
@@ -882,7 +871,7 @@ export default function HomePage() {
                       <ul className="space-y-2.5">
                         {pkg.highlights.map((item, i) => (
                           <li key={i} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 font-medium">
-                            <CheckCircle2 size={17} className="text-emerald-500 shrink-0 mt-0.5" />
+                            <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                             <span>{item}</span>
                           </li>
                         ))}
@@ -893,17 +882,17 @@ export default function HomePage() {
                   {/* Pricing + Book Button */}
                   <div className="p-6 pt-0 space-y-4">
                     {pkg.pricingOptions.length === 1 ? (
-                      <div className="bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 rounded-2xl p-4 text-center shadow-md">
-                        <p className="text-[11px] font-black uppercase tracking-widest opacity-80">
+                      <div className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl p-4 text-center">
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                           Only
                         </p>
-                        <p className="text-3xl font-black tracking-tight">
+                        <p className="text-2xl font-bold tracking-tight">
                           LKR {pkg.flatPrice.toLocaleString()}
                         </p>
                       </div>
                     ) : (
                       <div className="space-y-2">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                           <Users size={13} className="text-emerald-500" /> Select Group Size:
                         </p>
                         <div className="grid grid-cols-3 gap-2">
@@ -914,10 +903,10 @@ export default function HomePage() {
                               onClick={() =>
                                 setSelectedTierByPkg((prev) => ({ ...prev, [pkg.id]: idx }))
                               }
-                              className={`p-2.5 rounded-xl border text-center transition-all ${
+                              className={`p-2.5 rounded-lg border text-center transition-colors ${
                                 selectedIdx === idx
-                                  ? "bg-amber-400 border-amber-500 text-slate-950 shadow-md scale-[1.03]"
-                                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-amber-400"
+                                  ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-600 dark:border-emerald-400 text-emerald-800 dark:text-emerald-200"
+                                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400"
                               }`}
                             >
                               <span className="block text-[10px] font-bold uppercase">
@@ -935,7 +924,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => openPackageModal(pkg)}
-                      className="w-full py-4 rounded-2xl font-black text-sm text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all active:scale-95"
+                      className="w-full py-3.5 rounded-xl font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-500 flex items-center justify-center gap-2 transition-colors"
                     >
                       <MessageSquare size={17} />
                       Book {pkg.badge.split(" ").slice(1).join(" ")} — LKR{" "}
@@ -948,7 +937,7 @@ export default function HomePage() {
           </div>
 
           {/* What's Included Strip (Half Day & Full Day) */}
-          <div className="mt-14 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="mt-12 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
               <div>
                 <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
@@ -963,10 +952,10 @@ export default function HomePage() {
                 <span className="text-xs font-black text-slate-800 dark:text-slate-200">
                   Card Payment Available:
                 </span>
-                <span className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-black tracking-wider">
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
                   VISA
                 </span>
-                <span className="px-2 py-0.5 rounded bg-gradient-to-r from-red-500 to-amber-500 text-white text-[10px] font-black tracking-wider">
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
                   Mastercard
                 </span>
               </div>
@@ -994,16 +983,16 @@ export default function HomePage() {
       {/* ==================== VEHICLE FLEET (LIVE ONLINE BOOKING) ==================== */}
       <section
         id="fleet"
-        className="reveal-on-scroll py-24 px-4 bg-slate-50 dark:bg-slate-950 transition-colors"
+        className="reveal-on-scroll py-20 px-4 bg-slate-50 dark:bg-slate-950 transition-colors"
       >
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-14 gap-6">
             <div>
-              <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-sm block mb-2">
                 DAM TOURS Online Fleet
               </span>
-              <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight uppercase italic">
-                Choose Your <span className="text-emerald-500">Ride</span>
+              <h2 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Choose your ride
               </h2>
               <p className="text-slate-600 dark:text-slate-400 text-base sm:text-lg max-w-xl mt-2">
                 {vehicleTab === "bicycle"
@@ -1016,12 +1005,12 @@ export default function HomePage() {
 
             {/* Vehicle Category Tabs */}
             <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap gap-2 p-1.5 bg-slate-200/70 dark:bg-slate-900 rounded-2xl border border-slate-300/60 dark:border-slate-800">
+              <div className="flex flex-wrap gap-1 p-1 bg-slate-200/70 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
                 <button
                   onClick={() => { setVehicleTab("bicycle"); setSelectedCategory("All"); }}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black text-sm transition-all duration-300 ${
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm transition-colors ${
                     vehicleTab === "bicycle"
-                      ? "bg-emerald-500 text-white shadow-md glow-emerald"
+                      ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
@@ -1029,23 +1018,23 @@ export default function HomePage() {
                 </button>
                 <button
                   onClick={() => { setVehicleTab("threewheeler"); setSelectedCategory("All"); }}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black text-sm transition-all duration-300 ${
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm transition-colors ${
                     vehicleTab === "threewheeler"
-                      ? "bg-amber-500 text-white shadow-md glow-amber"
+                      ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
-                  🛺 Three Wheelers
+                  <Car size={18} /> Three Wheelers
                 </button>
                 <button
                   onClick={() => { setVehicleTab("scooter"); setSelectedCategory("All"); }}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black text-sm transition-all duration-300 ${
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm transition-colors ${
                     vehicleTab === "scooter"
-                      ? "bg-cyan-500 text-white shadow-md glow-cyan"
+                      ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
-                  🛵 Scooters
+                  <Zap size={18} /> Scooters
                 </button>
               </div>
 
@@ -1055,13 +1044,9 @@ export default function HomePage() {
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       selectedCategory === cat
-                        ? vehicleTab === "threewheeler"
-                          ? "bg-amber-500 text-white shadow-sm"
-                          : vehicleTab === "scooter"
-                          ? "bg-cyan-500 text-white shadow-sm"
-                          : "bg-emerald-500 text-white shadow-sm"
+                        ? "bg-emerald-600 text-white"
                         : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800"
                     }`}
                   >
@@ -1076,7 +1061,7 @@ export default function HomePage() {
             {filteredBicycles.map((bike) => (
               <div
                 key={bike._id}
-                className="group bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-500/50 card-modern-hover flex flex-col justify-between"
+                className="group bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col justify-between"
               >
                 <div>
                   <div className="h-60 relative overflow-hidden bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center">
@@ -1093,9 +1078,9 @@ export default function HomePage() {
                     ) : (
                       <div className="flex flex-col items-center justify-center text-slate-400 dark:text-slate-600">
                         {bike.vehicleCategory === "threewheeler"
-                          ? <span className="text-7xl">🛺</span>
+                          ? <Car size={72} />
                           : bike.vehicleCategory === "scooter"
-                          ? <span className="text-7xl">🛵</span>
+                          ? <Zap size={72} />
                           : <Bike size={80} className="group-hover:text-emerald-500 transition-colors" />}
                       </div>
                     )}
@@ -1111,8 +1096,8 @@ export default function HomePage() {
                           getVehicleStatus(bike) === "Unavailable"
                             ? "bg-red-500/20 border border-red-500/40 text-red-700 dark:text-red-400"
                             : getVehicleStatus(bike) === "Booked"
-                            ? "bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-400"
-                            : "bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                            ? "bg-slate-100 border border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300"
+                            : "bg-emerald-50 border border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300"
                         }`}
                       >
                         {getVehicleStatus(bike)}
@@ -1135,7 +1120,7 @@ export default function HomePage() {
                     <div className="grid grid-cols-3 gap-3 mb-6">
                       <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Hourly</p>
-                        <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">Rs.{bike.pricePerHour}</p>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">Rs.{bike.pricePerHour}</p>
                       </div>
                       <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-2xl text-center border border-slate-100 dark:border-slate-700/60">
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Daily</p>
@@ -1152,13 +1137,7 @@ export default function HomePage() {
                 <div className="p-6 pt-0">
                   <button
                     onClick={() => openBookingModal(bike)}
-                    className={`w-full py-4 rounded-2xl font-black text-base transition-all flex items-center justify-center gap-2 active:scale-95 min-h-[48px] shadow-lg text-white ${
-                      bike.vehicleCategory === "threewheeler"
-                        ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 shadow-amber-500/25"
-                        : bike.vehicleCategory === "scooter"
-                        ? "bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 shadow-cyan-500/25"
-                        : "bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 shadow-emerald-500/25"
-                    }`}
+                    className="w-full py-3.5 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2 min-h-[48px] bg-emerald-600 hover:bg-emerald-500 text-white"
                   >
                     <Calendar size={18} />
                     {bike.vehicleCategory === "threewheeler"
@@ -1175,9 +1154,9 @@ export default function HomePage() {
           {filteredBicycles.length === 0 && (
             <div className="text-center py-16 bg-white dark:bg-slate-900/50 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 mt-8">
               {vehicleTab === "threewheeler"
-                ? <span className="text-6xl block mb-4">🛺</span>
+                ? <Car size={56} className="mx-auto mb-4 text-slate-400 dark:text-slate-600" />
                 : vehicleTab === "scooter"
-                ? <span className="text-6xl block mb-4">🛵</span>
+                ? <Zap size={56} className="mx-auto mb-4 text-slate-400 dark:text-slate-600" />
                 : <Bike size={56} className="mx-auto text-slate-400 dark:text-slate-600 mb-4" />}
               <p className="text-slate-600 dark:text-slate-300 font-bold text-lg">
                 {vehicleTab === "threewheeler"
@@ -1194,16 +1173,15 @@ export default function HomePage() {
       {/* ==================== WHY CHOOSE DAM TOURS ==================== */}
       <section
         id="experience"
-        className="reveal-on-scroll py-24 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors"
+        className="reveal-on-scroll py-20 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors"
       >
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
           <div>
-            <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-sm block mb-2">
               Why Choose DAM TOURS?
             </span>
-            <h2 className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.1] mb-6">
-              Rent Today &amp; Make Your{" "}
-              <span className="text-emerald-500 italic">Trip Unforgettable!</span>
+            <h2 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight leading-[1.1] mb-6">
+              Make your trip unforgettable
             </h2>
             <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed mb-8">
               Located right near Luxury Cafe Restaurant in Udawalawe, DAM TOURS gives travelers complete freedom to experience lakeside sunsets, Katupila Wewa bird watching, elephants, and village life.
@@ -1218,7 +1196,7 @@ export default function HomePage() {
               ].map((feat, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 flex items-start gap-3"
+                  className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start gap-3"
                 >
                   <CheckCircle2 className="text-emerald-500 w-5 h-5 shrink-0 mt-0.5" />
                   <div>
@@ -1229,7 +1207,7 @@ export default function HomePage() {
               ))}
             </div>
 
-            <div className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500/15 to-amber-500/15 border border-emerald-500/30">
+            <div className="inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20">
               <Sparkles size={18} className="text-emerald-500" />
               <span className="font-black text-sm italic text-slate-900 dark:text-white">
                 &ldquo;Travel More... Live More...&rdquo;
@@ -1245,10 +1223,10 @@ export default function HomePage() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent flex items-end p-8">
               <div className="text-white">
-                <span className="px-3.5 py-1.5 bg-amber-400 text-slate-950 text-[10px] font-black uppercase rounded-full tracking-wider inline-block">
+                <span className="px-3 py-1.5 bg-white/15 text-white text-xs font-medium rounded-full inline-block">
                   4 km Dam Road • Reservoir Bund
                 </span>
-                <h3 className="text-2xl font-black mt-2">Udawalawe Reservoir Sunset Ride</h3>
+                <h3 className="text-2xl font-bold mt-2">Udawalawe Reservoir Sunset Ride</h3>
                 <p className="text-slate-300 text-xs mt-1">
                   Start at 5:00 AM for misty mornings or 3:00 PM for golden hour sunsets.
                 </p>
@@ -1259,14 +1237,14 @@ export default function HomePage() {
       </section>
 
       {/* ==================== REVIEWS SECTION ==================== */}
-      <section id="reviews" className="reveal-on-scroll py-24 px-4 bg-slate-50 dark:bg-slate-950 transition-colors">
+      <section id="reviews" className="reveal-on-scroll py-20 px-4 bg-slate-50 dark:bg-slate-950 transition-colors">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-sm block mb-2">
               Guest Feedback
             </span>
-            <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight italic uppercase">
-              What Riders <span className="text-emerald-500">Say</span>
+            <h2 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight">
+              What riders say
             </h2>
           </div>
 
@@ -1296,11 +1274,11 @@ export default function HomePage() {
             ].map((rev, idx) => (
               <div
                 key={idx}
-                className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 p-8 rounded-3xl flex flex-col justify-between shadow-sm card-modern-hover group"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="flex text-amber-400 gap-1">
+                    <div className="flex text-slate-400 gap-1">
                       {[...Array(rev.rating)].map((_, i) => (
                         <Star key={i} size={18} className="fill-current" />
                       ))}
@@ -1324,14 +1302,14 @@ export default function HomePage() {
       </section>
 
       {/* ==================== CONTACT & MAP ==================== */}
-      <section id="contact" className="reveal-on-scroll py-24 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors">
+      <section id="contact" className="reveal-on-scroll py-20 px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-xs uppercase tracking-widest block mb-2">
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-sm block mb-2">
               Location &amp; Contact
             </span>
-            <h2 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight uppercase italic">
-              Find <span className="text-emerald-500">DAM TOURS</span>
+            <h2 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Find DAM TOURS
             </h2>
           </div>
 
@@ -1389,7 +1367,7 @@ export default function HomePage() {
                   </div>
 
                   <div className="flex items-start gap-4">
-                    <div className="p-3 bg-pink-500/10 rounded-2xl text-pink-500 shrink-0">
+                    <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-600 dark:text-emerald-400 shrink-0">
                       <Instagram size={20} />
                     </div>
                     <div>
@@ -1398,7 +1376,7 @@ export default function HomePage() {
                         href="https://www.instagram.com/damtour_s"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-slate-800 dark:text-slate-200 hover:text-pink-500 font-semibold text-sm transition-colors"
+                        className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold text-sm transition-colors"
                       >
                         @damtour_s
                       </a>
@@ -1459,17 +1437,17 @@ export default function HomePage() {
       {/* ==================== PACKAGE WHATSAPP BOOKING MODAL ==================== */}
       {packageModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-8 animate-scale-in">
-            <div className="px-7 py-5 flex justify-between items-center text-white bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-8">
+            <div className="px-7 py-5 flex justify-between items-center text-white bg-slate-900 dark:bg-slate-800">
               <div>
-                <span className="font-black text-[11px] uppercase tracking-widest opacity-90">
+                <span className="font-medium text-xs text-white/70">
                   {packageModal.badge}
                 </span>
-                <h3 className="text-xl font-black">{packageModal.title}</h3>
+                <h3 className="text-xl font-semibold">{packageModal.title}</h3>
               </div>
               <button
                 onClick={() => setPackageModal(null)}
-                className="bg-black/20 hover:bg-black/40 p-2 rounded-full transition-colors"
+                className="bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors"
               >
                 <X size={18} />
               </button>
@@ -1486,19 +1464,48 @@ export default function HomePage() {
                       key={opt.label}
                       type="button"
                       onClick={() => setPkgBookingForm({ ...pkgBookingForm, tierIndex: idx })}
-                      className={`p-3 rounded-2xl border text-center transition-all ${
+                      className={`p-3 rounded-xl border text-center transition-colors ${
                         pkgBookingForm.tierIndex === idx
-                          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-black shadow-sm"
+                          ? "border-emerald-600 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 font-semibold"
                           : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300"
                       }`}
                     >
-                      <span className="block text-[11px] uppercase font-bold">{opt.label}</span>
-                      <span className="block text-sm font-black mt-0.5">
+                      <span className="block text-xs font-medium">{opt.label}</span>
+                      <span className="block text-sm font-semibold mt-0.5">
                         LKR {opt.price.toLocaleString()}
                       </span>
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1.5">
+                  Select Vehicle
+                </label>
+                <select
+                  required
+                  value={pkgBookingForm.vehicleNumber}
+                  onChange={(e) =>
+                    setPkgBookingForm({ ...pkgBookingForm, vehicleNumber: e.target.value })
+                  }
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-2xl py-3 px-4 text-sm font-semibold"
+                >
+                  <option value="">Choose an available vehicle</option>
+                  {bicycles
+                    .filter((vehicle) => vehicle.isAvailable)
+                    .map((vehicle) => (
+                      <option key={vehicle.bicyclenumber} value={vehicle.bicyclenumber}>
+                        {vehicle.name} — #{vehicle.bicyclenumber}
+                        {getVehicleStatus(vehicle) === "Booked" ? " (Check date availability)" : ""}
+                      </option>
+                    ))}
+                </select>
+                {bicycles.filter((vehicle) => vehicle.isAvailable).length === 0 && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                    No vehicles are currently available.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1581,7 +1588,7 @@ export default function HomePage() {
                       key={pm.id}
                       type="button"
                       onClick={() => setPkgBookingForm({ ...pkgBookingForm, paymentMethod: pm.id })}
-                      className={`p-3 rounded-2xl border text-left transition-all ${
+                      className={`p-3 rounded-xl border text-left transition-colors ${
                         pkgBookingForm.paymentMethod === pm.id
                           ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shadow-sm"
                           : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300"
@@ -1611,7 +1618,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={submittingBooking}
-                  className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-4 rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 text-sm active:scale-95 transition-all disabled:opacity-50"
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-colors disabled:opacity-50"
                 >
                   <CheckCircle2 size={18} />
                   {submittingBooking ? "Saving..." : "Confirm Online Booking"}
@@ -1619,7 +1626,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handlePackageWhatsAppOnly}
-                  className="sm:w-auto px-5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 font-bold py-4 rounded-2xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider transition-all"
+                  className="sm:w-auto px-5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 font-medium py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-colors"
                 >
                   <MessageSquare size={16} className="text-emerald-500" /> WhatsApp Quick Book
                 </button>
@@ -1632,15 +1639,9 @@ export default function HomePage() {
       {/* ==================== VEHICLE BOOKING MODAL ==================== */}
       {showBooking && selectedBicycle && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-start sm:items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-6 animate-scale-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-6">
             <div
-              className={`px-6 sm:px-8 py-5 flex justify-between items-center text-white bg-gradient-to-r ${
-                selectedBicycle.vehicleCategory === "threewheeler"
-                  ? "from-amber-500 via-orange-500 to-yellow-500"
-                  : selectedBicycle.vehicleCategory === "scooter"
-                  ? "from-cyan-500 via-sky-500 to-blue-500"
-                  : "from-emerald-500 via-teal-500 to-cyan-500"
-              }`}
+              className="px-6 sm:px-8 py-5 flex justify-between items-center text-white bg-slate-900 dark:bg-slate-800"
             >
               <div>
                 <span className="font-black text-xs uppercase tracking-widest opacity-90">
@@ -1655,7 +1656,7 @@ export default function HomePage() {
               </div>
               <button
                 onClick={() => setShowBooking(false)}
-                className="bg-black/20 hover:bg-black/40 p-2.5 rounded-full transition-colors"
+                className="bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition-colors"
               >
                 <X size={20} />
               </button>
@@ -1725,12 +1726,12 @@ export default function HomePage() {
                       }}
                       className={`p-3 rounded-2xl border text-center transition-all relative ${
                         bookingForm.rentalType === tier.type
-                          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-black shadow-md"
+                          ? "border-emerald-600 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 font-semibold"
                           : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:border-slate-300"
                       }`}
                     >
                       {tier.badge && (
-                        <span className="block text-[9px] font-black uppercase text-amber-500 mb-0.5">
+                        <span className="block text-[9px] font-semibold uppercase text-emerald-600 dark:text-emerald-400 mb-0.5">
                           ★ {tier.badge}
                         </span>
                       )}
@@ -1745,24 +1746,24 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => applyDamRidePreset("morning")}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                         bookingForm.timeSlot === "5:00 AM – 9:00 AM"
-                          ? "bg-amber-400 text-slate-950 border-amber-500"
+                          ? "bg-emerald-600 text-white border-emerald-600"
                           : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                       }`}
                     >
-                      🌅 Morning: 5:00 AM – 9:00 AM
+                      Morning: 5:00 AM – 9:00 AM
                     </button>
                     <button
                       type="button"
                       onClick={() => applyDamRidePreset("afternoon")}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                         bookingForm.timeSlot === "3:00 PM – 7:00 PM"
-                          ? "bg-amber-400 text-slate-950 border-amber-500"
+                          ? "bg-emerald-600 text-white border-emerald-600"
                           : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
                       }`}
                     >
-                      🌇 Sunset: 3:00 PM – 7:00 PM
+                      Sunset: 3:00 PM – 7:00 PM
                     </button>
                   </div>
                 )}
@@ -1809,10 +1810,10 @@ export default function HomePage() {
                       type="button"
                       disabled={booked}
                       onClick={() => selectAvailabilityDay(date)}
-                      className={`rounded-xl border px-3 py-2 text-left text-xs transition-all ${
+                      className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                         booked
                           ? "border-red-200 bg-red-50 text-red-400 dark:border-red-500/20 dark:bg-red-500/10"
-                          : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-500 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       }`}
                     >
                       <span className="block font-black">
@@ -1847,7 +1848,7 @@ export default function HomePage() {
                       key={pm.id}
                       type="button"
                       onClick={() => setBookingForm({ ...bookingForm, paymentMethod: pm.id })}
-                      className={`p-3 rounded-2xl border text-left transition-all ${
+                      className={`p-3 rounded-xl border text-left transition-colors ${
                         bookingForm.paymentMethod === pm.id
                           ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shadow-sm"
                           : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300"
@@ -1868,9 +1869,9 @@ export default function HomePage() {
               )}
 
               {calculateTotalCost() !== null && !availabilityError && (
-                <div className="p-5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-2xl flex justify-between items-center">
+                <div className="p-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl flex justify-between items-center">
                   <div>
-                    <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Calculated Total
                     </p>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -1878,7 +1879,7 @@ export default function HomePage() {
                       {bookingForm.paymentMethod === "card" ? "Card (VISA/MC)" : "Cash"}
                     </p>
                   </div>
-                  <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 italic">
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white">
                     LKR {calculateTotalCost().toLocaleString()}
                   </p>
                 </div>
@@ -1887,7 +1888,7 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={!!availabilityError || checkingAvailability || submittingBooking}
-                className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-emerald-500/25 active:scale-95 disabled:opacity-50 disabled:scale-100 flex items-center justify-center gap-2 text-base"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
               >
                 <CheckCircle2 size={20} /> {submittingBooking ? "Confirming..." : "Confirm Booking Now"}
               </button>
@@ -1899,12 +1900,12 @@ export default function HomePage() {
       {/* ==================== SUCCESS CARD MODAL ==================== */}
       {bookingSuccessData && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-emerald-500/40 shadow-2xl p-8 text-center animate-scale-in">
-            <div className="w-16 h-16 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/40 animate-pulse-glow">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl p-8 text-center">
+            <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 size={36} />
             </div>
 
-            <h3 className="text-3xl font-black text-slate-900 dark:text-white uppercase italic">
+            <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
               Booking Confirmed!
             </h3>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 mb-6">
@@ -1957,13 +1958,13 @@ export default function HomePage() {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-emerald-500 hover:bg-emerald-400 text-white py-3.5 rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3.5 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2"
               >
                 <MessageSquare size={17} /> Send Confirmation Copy via WhatsApp
               </a>
               <button
                 onClick={() => setBookingSuccessData(null)}
-                className="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 py-3.5 rounded-2xl font-black text-sm transition-all hover:opacity-90"
+                className="w-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white py-3.5 rounded-xl font-semibold text-sm transition-colors hover:bg-slate-200 dark:hover:bg-slate-700"
               >
                 Done &amp; Return to Homepage
               </button>
@@ -1975,7 +1976,7 @@ export default function HomePage() {
       {/* ==================== PRIVACY MODAL ==================== */}
       {showPrivacyModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-8 text-left max-h-[80vh] overflow-y-auto animate-scale-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl p-8 text-left max-h-[80vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <h3 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <ShieldCheck className="text-emerald-500" /> Privacy Policy
@@ -2003,7 +2004,7 @@ export default function HomePage() {
             </div>
             <button
               onClick={() => setShowPrivacyModal(false)}
-              className="w-full mt-6 bg-emerald-500 hover:bg-emerald-400 text-white py-3 rounded-2xl font-black text-xs uppercase tracking-wider"
+              className="w-full mt-6 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-semibold text-sm"
             >
               Understand &amp; Close
             </button>
@@ -2014,7 +2015,7 @@ export default function HomePage() {
       {/* ==================== TERMS MODAL ==================== */}
       {showTermsModal && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-8 text-left max-h-[80vh] overflow-y-auto animate-scale-in">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl p-8 text-left max-h-[80vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <h3 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <FileText className="text-emerald-500" /> Rental Terms &amp; Rules
@@ -2042,7 +2043,7 @@ export default function HomePage() {
             </div>
             <button
               onClick={() => setShowTermsModal(false)}
-              className="w-full mt-6 bg-emerald-500 hover:bg-emerald-400 text-white py-3 rounded-2xl font-black text-xs uppercase tracking-wider"
+              className="w-full mt-6 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-semibold text-sm"
             >
               Agree &amp; Close
             </button>
@@ -2055,7 +2056,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-2.5 rounded-2xl">
+              <div className="bg-emerald-600 p-2.5 rounded-xl">
                 <Bike className="text-white" size={22} />
               </div>
               <div>
@@ -2071,10 +2072,10 @@ export default function HomePage() {
               Discover the Beauty of Udawalawe on Two Wheels. Travel More... Live More...
             </p>
             <div className="flex items-center gap-2 pt-1">
-              <span className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
                 VISA
               </span>
-              <span className="px-2 py-0.5 rounded bg-gradient-to-r from-red-500 to-amber-500 text-white text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
                 Mastercard
               </span>
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -2122,7 +2123,7 @@ export default function HomePage() {
                   href="https://www.instagram.com/damtour_s"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-pink-500 transition-colors inline-flex items-center gap-1.5"
+                  className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors inline-flex items-center gap-1.5"
                 >
                   <Instagram size={13} /> @damtour_s
                 </a>
